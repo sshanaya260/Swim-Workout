@@ -48,7 +48,7 @@
       background: var(--surface); color: var(--text); border: 1px solid var(--surface-light);
       border-radius: 10px; padding: 10px 12px; font-size: 0.9rem;
     }
-    select { flex: 1; min-width: 210px; font-weight: 600; cursor: pointer; }
+    select { flex: 1; min-width: 195px; font-weight: 600; cursor: pointer; }
     button { cursor: pointer; font-weight: 600; transition: transform 0.1s, opacity 0.2s; }
     button:active { transform: scale(0.98); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -144,12 +144,13 @@
     <div class="speed-stat" id="speedProjectionText">Loading...</div>
   </div>
 
-  <!-- Duration & Audio Controls -->
+  <!-- Duration & Rotation Controls -->
   <div class="setup-row">
     <select id="durationSelect" onchange="handleDurationChange()">
       <option value="30">30-Min Express Swim Speed (1 Cycle)</option>
       <option value="60">1-Hour Full Endurance & Speed (2 Cycles)</option>
     </select>
+    <button onclick="rotateNewRoutine()" title="Generate a fresh mix of swim exercises">🔀 New Routine</button>
     <button onclick="toggleBeep()" id="beepBtn">🔔 Beeps On</button>
     <button onclick="confirmAndReset()" title="Reset Timer & Pauses">↺ Reset</button>
   </div>
@@ -182,14 +183,14 @@
   <!-- Post-Workout Difficulty Personalizer -->
   <div class="feedback-box" id="feedbackBox">
     <div style="font-weight:800; font-size:1.05rem; color:var(--work);">🎉 Workout Complete! Personalize Tomorrow's Plan:</div>
-    <div style="font-size:0.88rem; color:var(--muted); margin-top:4px;">Tap the exercise that felt hardest today. I will adapt tomorrow's routine so you build strength safely without burning out.</div>
+    <div style="font-size:0.88rem; color:var(--muted); margin-top:4px;">Tap the exercise that felt hardest today. I will adapt it with a smarter progression and rotate in fresh moves for your next session.</div>
     <div class="feedback-grid" id="feedbackButtons"></div>
     <div style="margin-top:10px;">
       <button onclick="clearAdaptations()" style="font-size:0.78rem; color:var(--muted); background:transparent; border:none; text-decoration:underline;">Reset All Adapted Exercises to Default</button>
     </div>
   </div>
 
-  <!-- Direct Private Playlist Player (Zero Channel Needed) -->
+  <!-- Direct Private Playlist Player -->
   <div class="music-card">
     <div class="music-top">
       <span class="music-title">🎵 Your Pre-Loaded Swim Playlist</span>
@@ -266,87 +267,140 @@
     { title: "Teeth", artist: "5 Seconds of Summer", duration: "3:26" }
   ];
 
-  // --- 2. SWIM-SPEED WORKOUT ROUTINE ---
-  const warmupSteps = [
-    { name: "Arm Swings & Chest Hugs", gear: "No Weights", time: 45, type: "WARMUP",
-      detail: "Stand tall and swing both arms wide open, then cross them over your chest. Loosens tight shoulders before picking up your 5 lb weights." },
-    { name: "Standing Torso Rotations", gear: "No Weights", time: 45, type: "WARMUP",
-      detail: "Feet shoulder-width apart, gently twist side-to-side. Mimics the body roll used in freestyle and backstroke." },
-    { name: "Inchworm Walkouts", gear: "Mat Only", time: 45, type: "WARMUP",
-      detail: "Hinge at hips, walk hands out to a high plank, hold 2 seconds with tight abs, and walk hands back to feet." },
-    { name: "Slow Bodyweight Squats", gear: "No Weights", time: 45, type: "WARMUP",
-      detail: "Lower slowly for 3 seconds, stand up smoothly. Opens hips and ankles for stronger wall push-offs." }
+  // --- 2. EXPANDED SWIM-SPEED EXERCISE POOL (ROTATES SO YOU NEVER REPEAT THE SAME ROUTINE) ---
+  const warmupPool = [
+    [
+      { name: "Arm Swings & Chest Hugs", gear: "No Weights", time: 45, type: "WARMUP",
+        detail: "Stand tall and swing both arms wide open, then cross them over your chest. Loosens tight shoulders before picking up your 5 lb weights." },
+      { name: "Standing Torso Rotations", gear: "No Weights", time: 45, type: "WARMUP",
+        detail: "Feet shoulder-width apart, gently twist side-to-side. Mimics the body roll used in freestyle and backstroke." },
+      { name: "Inchworm Walkouts", gear: "Mat Only", time: 45, type: "WARMUP",
+        detail: "Hinge at hips, walk hands out to a high plank, hold 2 seconds with tight abs, and walk hands back to feet." },
+      { name: "Slow Bodyweight Squats", gear: "No Weights", time: 45, type: "WARMUP",
+        detail: "Lower slowly for 3 seconds, stand up smoothly. Opens hips and ankles for stronger wall push-offs." }
+    ],
+    [
+      { name: "Freestyle Forward & Back Arm Circles", gear: "No Weights", time: 45, type: "WARMUP",
+        detail: "Draw big, smooth circles forward for 22s, then backward for 23s. Warms up full stroke range of motion." },
+      { name: "Streamline Side Bends", gear: "No Weights", time: 45, type: "WARMUP",
+        detail: "Clasp hands overhead by your ears and gently lean left and right to stretch your lats for longer swim reach." },
+      { name: "Alternating Reverse Lunges", gear: "No Weights", time: 45, type: "WARMUP",
+        detail: "Step back smoothly into a shallow lunge, keeping front knee stacked over ankle. Opens hip flexors for kicking." },
+      { name: "High-Knee March with Arm Pump", gear: "No Weights", time: 45, type: "WARMUP",
+        detail: "March briskly in place while pumping arms fast to elevate your heart rate safely." }
+    ]
   ];
 
-  const workoutBlocks = [
+  const categoryPools = [
     {
-      title: "Block 1: Streamline & Shoulder Stability",
-      a: { id: "streamline_march", name: "Overhead Streamline March", gear: "5 lb Dumbbells",
-           detail: "Hold both 5 lb weights straight overhead with biceps hugging your ears. March slowly while keeping ribs tucked down—no lower back arching." },
-      a_alt: { name: "Single-Arm Overhead March (Alternating)", gear: "One 5 lb Dumbbell",
-           detail: "ADAPTED: Hold one 5 lb weight overhead for 10s, then switch hands. Builds streamline posture without over-fatiguing shoulders." },
-      b: { id: "reverse_fly", name: "Bent-Over Reverse Flyes", gear: "5 lb Dumbbells",
-           detail: "Hinge forward 45° with a flat back. Raise weights out to sides with soft elbows, squeezing shoulder blades together to protect rotator cuffs." },
-      b_alt: { name: "Bent-Over W-Raises (Bent Elbows)", gear: "5 lb Dumbbells",
-           detail: "ADAPTED: Bend elbows to 90° and squeeze shoulder blades together. Shortens the lever so shoulders build strength safely." }
+      category: "Streamline & Shoulder Stability",
+      options: [
+        { id: "streamline_march", name: "Overhead Streamline March", gear: "5 lb Dumbbells",
+          detail: "Hold both 5 lb weights straight overhead with biceps hugging your ears. March slowly while keeping ribs tucked down—no lower back arching.",
+          alt: { name: "Single-Arm Overhead March", gear: "One 5 lb Dumbbell", detail: "ADAPTED: Hold one 5 lb weight overhead for 10s, then switch hands. Builds streamline posture safely." } },
+        { id: "reverse_fly", name: "Bent-Over Reverse Flyes", gear: "5 lb Dumbbells",
+          detail: "Hinge forward 45° with a flat back. Raise weights out to sides with soft elbows, squeezing shoulder blades together to protect rotator cuffs.",
+          alt: { name: "Bent-Over W-Raises", gear: "5 lb Dumbbells", detail: "ADAPTED: Bend elbows to 90° and squeeze shoulder blades together to strengthen upper back safely." } },
+        { id: "lateral_front_raise", name: "Lateral-to-Front Raise Combo", gear: "5 lb Dumbbells",
+          detail: "Lift 5 lb weights out to sides to shoulder height, lower, then lift straight in front. Builds all-around shoulder endurance for distance.",
+          alt: { name: "Bent-Elbow Lateral Raises", gear: "5 lb Dumbbells", detail: "ADAPTED: Keep elbows bent at 90° and raise upper arms to shoulder height with zero shoulder strain." } },
+        { id: "prone_ytw", name: "Mat Y-T-W Shoulder Lifts", gear: "Mat (No Weights)",
+          detail: "Lie face down on your mat and lift arms into a Y, then a T, then a W, squeezing shoulder blades to bullet-proof your rotator cuffs.",
+          alt: { name: "Standing Bent-Over Y-T Raises", gear: "No Weights", detail: "ADAPTED: Hinge forward standing up and raise arms into a Y and T without floor pressure." } }
+      ]
     },
     {
-      title: "Block 2: Underwater Catch & Pull Power",
-      a: { id: "swim_rows", name: "Bent-Over Alternating Swim Rows", gear: "5 lb Dumbbells",
-           detail: "Hinge forward with a flat back. Pull one 5 lb dumbbell fast toward your hip, lower with control, and switch—mimics your underwater pull." },
-      a_alt: { name: "Supported Single-Arm Swim Row", gear: "One 5 lb Dumbbell",
-           detail: "ADAPTED: Brace one hand on your knee or chair for lower-back support while rowing the 5 lb weight with the other arm." },
-      b: { id: "shadow_punches", name: "Guard-Stance Shadow Punches", gear: "5 lb Dumbbells",
-           detail: "Hold weights at chin height and punch forward at a brisk, steady pace. Builds shoulder stamina for the final 15 meters of a race." },
-      b_alt: { name: "Fast Jab-Cross (No Weights)", gear: "No Weights (Shoulder Relief)",
-           detail: "ADAPTED: Drop the weights and throw crisp, fast punches to build speed endurance while letting shoulders recover." }
+      category: "Underwater Catch & Pull Power",
+      options: [
+        { id: "swim_rows", name: "Bent-Over Alternating Swim Rows", gear: "5 lb Dumbbells",
+          detail: "Hinge forward with a flat back. Pull one 5 lb dumbbell fast toward your hip, lower with control, and switch—mimics your underwater pull.",
+          alt: { name: "Supported Single-Arm Swim Row", gear: "One 5 lb Dumbbell", detail: "ADAPTED: Brace one hand on your knee or chair for support while rowing the 5 lb weight cleanly." } },
+        { id: "shadow_punches", name: "Guard-Stance Shadow Punches", gear: "5 lb Dumbbells",
+          detail: "Hold weights at chin height and punch forward at a brisk, steady pace. Builds shoulder stamina for the final 15 meters of a race.",
+          alt: { name: "Fast Jab-Cross (No Weights)", gear: "No Weights", detail: "ADAPTED: Drop the weights and throw crisp, fast punches to build speed endurance while letting shoulders recover." } },
+        { id: "pullover_press", name: "Floor Lat Pullover to Press", gear: "5 lb Dumbbells",
+          detail: "Lie on back with knees bent. Reach weights overhead toward the floor with slight elbow bend, pull back over chest, and press up.",
+          alt: { name: "Floor Chest Press (5 lb)", gear: "5 lb Dumbbells", detail: "ADAPTED: Keep upper arms resting on the mat between reps and press both 5 lb weights straight over chest." } },
+        { id: "hammer_press", name: "Hammer Curl to Overhead Press", gear: "5 lb Dumbbells",
+          detail: "Palms facing inward, curl 5 lb weights to shoulders and press straight overhead. Trains strong catch-to-finish arm drive.",
+          alt: { name: "Alternating Hammer Curls", gear: "5 lb Dumbbells", detail: "ADAPTED: Curl one 5 lb dumbbell at a time with strict posture to build arm stamina without overhead fatigue." } }
+      ]
     },
     {
-      title: "Block 3: Wall Push-Off & Kick Tempo",
-      a: { id: "squat_press", name: "Squat to Overhead Press", gear: "5 lb Dumbbells",
-           detail: "Squat down with weights at shoulders, then drive up through heels to press overhead. Builds explosive leg power for turns and starts." },
-      a_alt: { name: "Squat with Front Reach (5 lb)", gear: "One 5 lb Dumbbell",
-           detail: "ADAPTED: Hold one 5 lb weight at your chest while squatting, pressing it straight forward instead of overhead." },
-      b: { id: "flutter_kicks", name: "Controlled Flutter Kicks", gear: "Mat (No Weights)",
-           detail: "Lie on back, hands under glutes, head slightly lifted. Perform small, fast kicks from the hips—keep lower back pressed into the mat." },
-      b_alt: { name: "Dead-Bug Core Kicks", gear: "Mat (No Weights)",
-           detail: "ADAPTED: Keep head flat on the mat and extend one leg at a time slowly. Protects lower back while building kick core stability." }
+      category: "Wall Push-Off & Kick Tempo",
+      options: [
+        { id: "squat_press", name: "Squat to Overhead Press", gear: "5 lb Dumbbells",
+          detail: "Squat down with weights at shoulders, then drive up through heels to press overhead. Builds explosive leg power for turns and starts.",
+          alt: { name: "Squat with Front Reach (5 lb)", gear: "One 5 lb Dumbbell", detail: "ADAPTED: Hold one 5 lb weight at chest while squatting, pressing straight forward instead of overhead." } },
+        { id: "flutter_kicks", name: "Controlled Flutter Kicks", gear: "Mat (No Weights)",
+          detail: "Lie on back, hands under glutes, head slightly lifted. Perform small, fast kicks from the hips—keep lower back pressed into the mat.",
+          alt: { name: "Dead-Bug Core Kicks", gear: "Mat (No Weights)", detail: "ADAPTED: Keep head flat on the mat and extend one leg at a time slowly to protect your lower back." } },
+        { id: "reverse_lunge_curl", name: "Reverse Lunge + Bicep Curl", gear: "5 lb Dumbbells",
+          detail: "Step back into a lunge while curling the 5 lb weights, then drive powerfully off your front foot to stand—great for single-leg start power.",
+          alt: { name: "Split-Stance Pulse + Curl", gear: "5 lb Dumbbells", detail: "ADAPTED: Hold a shallow split stance and curl weights smoothly without stepping back and forth." } },
+        { id: "dolphin_kicks", name: "Hollow-Body Dolphin Kicks", gear: "Mat (No Weights)",
+          detail: "Lie on back with legs together, press lower back into mat, and perform tight, rhythmic dolphin kicks for underwater breakout speed.",
+          alt: { name: "Bent-Knee Heel Taps", gear: "Mat (No Weights)", detail: "ADAPTED: Keep knees bent at 90° and tap one heel to the mat at a time while keeping abs braced." } }
+      ]
     },
     {
-      title: "Block 4: Stroke Rotation & Core",
-      a: { id: "russian_twists", name: "Weighted Russian Twists", gear: "One 5 lb Dumbbell",
-           detail: "Sit with knees bent, heels on floor, spine straight. Rotate ribcage side-to-side tapping the 5 lb dumbbell near each hip." },
-      a_alt: { name: "Bodyweight Russian Twists", gear: "Mat (No Weights)",
-           detail: "ADAPTED: Clasp hands together without the dumbbell and focus on clean ribcage rotation with a tall spine." },
-      b: { id: "plank_taps", name: "High Plank Shoulder Taps", gear: "Mat (No Weights)",
-           detail: "In a high plank with wide feet, slowly tap your opposite shoulder without letting your hips sway. Builds anti-rotation stability." },
-      b_alt: { name: "Knee Plank Shoulder Taps", gear: "Mat (No Weights)",
-           detail: "ADAPTED: Drop knees to the mat while keeping a straight line from head to knees, and tap opposite shoulders steadily." }
+      category: "Stroke Rotation & Core",
+      options: [
+        { id: "russian_twists", name: "Weighted Russian Twists", gear: "One 5 lb Dumbbell",
+          detail: "Sit with knees bent, heels on floor, spine straight. Rotate ribcage side-to-side tapping the 5 lb dumbbell near each hip.",
+          alt: { name: "Bodyweight Russian Twists", gear: "Mat (No Weights)", detail: "ADAPTED: Clasp hands together without the dumbbell and focus on clean ribcage rotation with a tall spine." } },
+        { id: "plank_taps", name: "High Plank Shoulder Taps", gear: "Mat (No Weights)",
+          detail: "In a high plank with wide feet, slowly tap your opposite shoulder without letting your hips sway. Builds anti-rotation stability.",
+          alt: { name: "Knee Plank Shoulder Taps", gear: "Mat (No Weights)", detail: "ADAPTED: Drop knees to the mat while keeping a straight line from head to knees, and tap opposite shoulders steadily." } },
+        { id: "bicycle_crunches", name: "Controlled Bicycle Rotations", gear: "Mat (No Weights)",
+          detail: "Lie on back, hands lightly behind ears, rotate opposite shoulder toward knee smoothly—trains freestyle hip-to-shoulder connection.",
+          alt: { name: "Alternating Marching Crunches", gear: "Mat (No Weights)", detail: "ADAPTED: Keep one foot planted on the floor at all times while rotating upper torso gently." } },
+        { id: "plank_reaches", name: "Plank Forward Streamline Reach", gear: "Mat (No Weights)",
+          detail: "From a high or forearm plank, reach one arm straight forward into streamline for 2 seconds, then switch. Builds core control during strokes.",
+          alt: { name: "Bird-Dog Streamline Reach", gear: "Mat (No Weights)", detail: "ADAPTED: Start on hands and knees and extend opposite arm and leg into a long streamline hold." } }
+      ]
     },
     {
-      title: "Block 5: Breath Control & Sprint Finish",
-      a: { id: "db_swings", name: "Two-Hand Dumbbell Swings", gear: "One or Both 5 lb Weights",
-           detail: "Hinge at hips and snap glutes forward to swing weight to chest height. Exhale sharply at the top—trains rhythmic pool breathing." },
-      a_alt: { name: "Good-Morning Hip Hinges (5 lb)", gear: "One 5 lb Dumbbell",
-           detail: "ADAPTED: Hold one 5 lb weight against your chest and hinge slowly at the hips, squeezing glutes to stand tall." },
-      b: { id: "sprint_jacks", name: "Fast Step-Jacks or Jumping Jacks", gear: "No Weights",
-           detail: "Set weights aside. Move briskly to push heart rate into your sprint zone, focusing on deep, steady breaths." },
-      b_alt: { name: "Low-Impact Speed Step-Jacks", gear: "No Weights",
-           detail: "ADAPTED: Step one foot out at a time while swinging arms fast overhead—zero joint impact with high heart-rate training." }
+      category: "Breath Control & Sprint Finish",
+      options: [
+        { id: "db_swings", name: "Two-Hand Dumbbell Swings", gear: "One or Both 5 lb Weights",
+          detail: "Hinge at hips and snap glutes forward to swing weight to chest height. Exhale sharply at the top—trains rhythmic pool breathing.",
+          alt: { name: "Good-Morning Hip Hinges (5 lb)", gear: "One 5 lb Dumbbell", detail: "ADAPTED: Hold one 5 lb weight against your chest and hinge slowly at the hips, squeezing glutes to stand tall." } },
+        { id: "sprint_jacks", name: "Fast Step-Jacks or Jumping Jacks", gear: "No Weights",
+          detail: "Set weights aside. Move briskly to push heart rate into your sprint zone, focusing on deep, steady breaths.",
+          alt: { name: "Low-Impact Speed Step-Jacks", gear: "No Weights", detail: "ADAPTED: Step one foot out at a time while swinging arms fast overhead—zero joint impact with high cardio." } },
+        { id: "skater_hops", name: "Lateral Speed Skaters", gear: "No Weights",
+          detail: "Leap or step briskly side-to-side, swinging arms across body. Builds lateral hip power and sprint stamina.",
+          alt: { name: "Wide Lateral Step-Touches", gear: "No Weights", detail: "ADAPTED: Step wide side-to-side quickly without jumping, keeping knees soft and chest up." } },
+        { id: "mountain_climbers", name: "Rhythmic Mountain Climbers", gear: "Mat (No Weights)",
+          detail: "In a high plank, drive knees forward in a steady, controlled rhythm while breathing every two strides.",
+          alt: { name: "Slow Cross-Body Knee Drives", gear: "Mat (No Weights)", detail: "ADAPTED: Drive knee slowly toward opposite elbow in a plank for core power without wrist impact." } }
+      ]
     }
   ];
 
-  const cooldownSteps = [
-    { name: "Doorway / Wall Chest Stretch", gear: "No Weights", time: 60, type: "COOLDOWN",
-      detail: "Place forearm against a wall and gently turn your body away (30s per side). Opens tight chest and front shoulder muscles." },
-    { name: "Child's Pose Lat Stretch", gear: "Mat Only", time: 60, type: "COOLDOWN",
-      detail: "Kneel, sit hips back onto heels, and reach fingertips far forward on the mat. Lengthens your lats and upper back." },
-    { name: "Standing Quad & Hip Stretch", gear: "No Weights", time: 60, type: "COOLDOWN",
-      detail: "Pull one heel toward your glutes (30s per leg). Releases hip flexors after flutter kicking." }
+  const cooldownPool = [
+    [
+      { name: "Doorway / Wall Chest Stretch", gear: "No Weights", time: 60, type: "COOLDOWN",
+        detail: "Place forearm against a wall and gently turn your body away (30s per side). Opens tight chest and front shoulder muscles." },
+      { name: "Child's Pose Lat Stretch", gear: "Mat Only", time: 60, type: "COOLDOWN",
+        detail: "Kneel, sit hips back onto heels, and reach fingertips far forward on the mat. Lengthens your lats and upper back." },
+      { name: "Standing Quad & Hip Stretch", gear: "No Weights", time: 60, type: "COOLDOWN",
+        detail: "Pull one heel toward your glutes (30s per leg). Releases hip flexors after flutter kicking." }
+    ],
+    [
+      { name: "Cross-Body Rear Shoulder Stretch", gear: "No Weights", time: 60, type: "COOLDOWN",
+        detail: "Pull one straight arm gently across your chest (30s per arm) while keeping shoulders down away from your ears." },
+      { name: "Overhead Tricep & Lat Stretch", gear: "No Weights", time: 60, type: "COOLDOWN",
+        detail: "Reach one elbow straight up behind your head and gently press with the other hand (30s per side) to open streamline reach." },
+      { name: "Seated Forward Hamstring Fold", gear: "Mat Only", time: 60, type: "COOLDOWN",
+        detail: "Sit tall with legs extended and hinge forward from the hips, taking slow, deep recovery breaths." }
+    ]
   ];
 
-  // --- 3. TIMESTAMP TIMER ENGINE & SCREEN WAKE LOCK ---
+  // --- 3. TIMESTAMP TIMER ENGINE & SMART ROTATION ---
   let schedule = [];
+  let activeSessionMoves = [];
   let idx = 0;
   let timeLeft = 0;
   let endTimeMs = 0;
@@ -413,21 +467,57 @@
     }
   }
 
+  function getRotationSeed() {
+    return parseInt(storeGet("swimRotationSeed", "0"), 10);
+  }
+
+  function rotateNewRoutine() {
+    const inProgress = !workoutCompleted && (running || idx > 0 || pausesRemaining < 3);
+    if (inProgress) {
+      const ok = confirm("Generate a brand-new workout rotation? This will reset your current timer.");
+      if (!ok) return;
+    }
+    storeSet("swimRotationSeed", getRotationSeed() + 1);
+    resetWorkout();
+  }
+
   function buildSchedule() {
     activeDuration = document.getElementById("durationSelect").value;
     const cycles = activeDuration === "60" ? 2 : 1;
     const adaptedIds = getAdaptedIds();
+    const seed = getRotationSeed();
 
-    schedule = [...warmupSteps];
+    const selectedWarmup = warmupPool[seed % warmupPool.length];
+    const selectedCooldown = cooldownPool[seed % cooldownPool.length];
+    schedule = [...selectedWarmup];
+    activeSessionMoves = [];
+
+    // Pick 2 distinct exercises per category based on rotation seed so every session rotates
+    const blocksForSession = categoryPools.map((cat, catIdx) => {
+      const len = cat.options.length;
+      const idxA = (seed + catIdx) % len;
+      let idxB = (seed + catIdx + 1) % len;
+      if (idxB === idxA) idxB = (idxA + 1) % len;
+
+      const rawA = cat.options[idxA];
+      const rawB = cat.options[idxB];
+
+      const moveA = adaptedIds.includes(rawA.id) ? { id: rawA.id, ...rawA.alt } : rawA;
+      const moveB = adaptedIds.includes(rawB.id) ? { id: rawB.id, ...rawB.alt } : rawB;
+
+      activeSessionMoves.push(moveA, moveB);
+      return {
+        title: `Block ${catIdx + 1}: ${cat.category}`,
+        a: moveA,
+        b: moveB
+      };
+    });
 
     for (let c = 0; c < cycles; c++) {
-      workoutBlocks.forEach((blk, bIndex) => {
-        const moveA = adaptedIds.includes(blk.a.id) ? blk.a_alt : blk.a;
-        const moveB = adaptedIds.includes(blk.b.id) ? blk.b_alt : blk.b;
-
+      blocksForSession.forEach((blk, bIndex) => {
         for (let r = 1; r <= 8; r++) {
-          const active = r % 2 === 1 ? moveA : moveB;
-          const upcoming = r % 2 === 1 ? moveB : moveA;
+          const active = r % 2 === 1 ? blk.a : blk.b;
+          const upcoming = r % 2 === 1 ? blk.b : blk.a;
 
           schedule.push({
             name: active.name,
@@ -448,28 +538,29 @@
           }
         }
 
-        if (!(c === cycles - 1 && bIndex === workoutBlocks.length - 1)) {
-          const nextBlk = bIndex < workoutBlocks.length - 1 ? workoutBlocks[bIndex + 1] : workoutBlocks[0];
-          const nextFirstMove = adaptedIds.includes(nextBlk.a.id) ? nextBlk.a_alt : nextBlk.a;
+        if (!(c === cycles - 1 && bIndex === blocksForSession.length - 1)) {
+          const nextBlk = bIndex < blocksForSession.length - 1 ? blocksForSession[bIndex + 1] : blocksForSession[0];
           schedule.push({
             name: "Block Break & Hydration (60s)",
-            gear: `Next Block Needs: ${nextFirstMove.gear}`,
-            detail: `Sip water and shake out your arms. In 60s, we start ${nextBlk.title} with "${nextFirstMove.name}": ${nextFirstMove.detail}`,
+            gear: `Next Block Needs: ${nextBlk.a.gear}`,
+            detail: `Sip water and shake out your arms. In 60s, we start ${nextBlk.title} with "${nextBlk.a.name}": ${nextBlk.a.detail}`,
             time: 60,
             type: "REST"
           });
         }
       });
     }
-    schedule.push(...cooldownSteps);
+
+    schedule.push(...selectedCooldown);
     totalWorkoutSeconds = schedule.reduce((sum, item) => sum + item.time, 0);
   }
 
   function renderTimer() {
     const cur = schedule[idx];
     const nxt = schedule[idx + 1];
+    const rotNum = (getRotationSeed() % 12) + 1;
 
-    document.getElementById("phaseTag").innerText = cur.type;
+    document.getElementById("phaseTag").innerText = `${cur.type} • MIX #${rotNum}`;
     document.getElementById("moveName").innerText = cur.name;
     document.getElementById("moveGear").innerText = `Equipment: ${cur.gear}`;
     document.getElementById("moveDetail").innerText = cur.detail;
@@ -492,7 +583,7 @@
       document.getElementById("nextDesc").innerText = nxt.detail;
     } else {
       document.getElementById("nextTitle").innerText = "Session Complete!";
-      document.getElementById("nextDesc").innerText = "Finish strong—log your hardest exercise below to customize tomorrow's plan.";
+      document.getElementById("nextDesc").innerText = "Finish strong—log your hardest exercise below to customize your next rotation.";
     }
   }
 
@@ -502,7 +593,7 @@
     btn.disabled = false;
 
     if (workoutCompleted) {
-      btn.innerText = "Restart Workout";
+      btn.innerText = "Next Workout Rotation";
       return;
     }
 
@@ -640,6 +731,9 @@
     document.getElementById("clock").innerText = "DONE";
     document.getElementById("prevStepBtn").disabled = true;
     document.getElementById("nextStepBtn").disabled = true;
+
+    // Automatically advance rotation seed so the next workout is fresh
+    storeSet("swimRotationSeed", getRotationSeed() + 1);
     updateMainButtonState();
 
     const completionRatio = totalWorkoutSeconds > 0 ? (activeSecondsCompleted / totalWorkoutSeconds) : 1;
@@ -721,19 +815,17 @@
     const grid = document.getElementById("feedbackButtons");
     grid.innerHTML = "";
 
-    workoutBlocks.forEach(blk => {
-      [blk.a, blk.b].forEach(ex => {
-        const b = document.createElement("button");
-        b.innerText = ex.name;
-        b.onclick = () => {
-          const list = getAdaptedIds();
-          if (!list.includes(ex.id)) list.push(ex.id);
-          storeSet("swimAdaptedIds", JSON.stringify(list));
-          alert(`Saved! Tomorrow's workout will adjust "${ex.name}" with a smart progression so you keep building swim speed safely.`);
-          box.style.display = "none";
-        };
-        grid.appendChild(b);
-      });
+    activeSessionMoves.forEach(ex => {
+      const b = document.createElement("button");
+      b.innerText = ex.name;
+      b.onclick = () => {
+        const list = getAdaptedIds();
+        if (!list.includes(ex.id)) list.push(ex.id);
+        storeSet("swimAdaptedIds", JSON.stringify(list));
+        alert(`Saved! "${ex.name}" will use a smarter progression next time it rotates in.`);
+        box.style.display = "none";
+      };
+      grid.appendChild(b);
     });
 
     box.style.display = "block";
@@ -745,7 +837,7 @@
     resetWorkout();
   }
 
-  // --- 6. DIRECT PRIVATE YOUTUBE MUSIC LAUNCHER (NO CHANNEL NEEDED) ---
+  // --- 6. DIRECT PRIVATE YOUTUBE MUSIC LAUNCHER ---
   let trackIdx = 0;
   let beatInterval = null;
   let beatOn = false;
