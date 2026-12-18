@@ -92,21 +92,24 @@
       background: var(--surface); border-radius: 16px; padding: 16px;
       border: 1px solid var(--surface-light);
     }
-    .music-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .music-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
     .music-title { font-size: 0.85rem; font-weight: 700; color: var(--work); text-transform: uppercase; letter-spacing: 0.6px; }
     .now-playing { font-size: 0.98rem; font-weight: 800; margin-bottom: 4px; color: #fff; }
     .now-artist { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+    
+    .yt-embed-box {
+      display: none; margin-bottom: 12px; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--surface-light); background: #000;
+    }
+    .yt-embed-box iframe { width: 100%; height: 200px; border: none; display: block; }
+
     .music-controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    .music-controls button { flex: 1; padding: 9px 8px; font-size: 0.84rem; min-width: 90px; }
+    .music-controls button { flex: 1; padding: 9px 8px; font-size: 0.84rem; min-width: 85px; }
     .loop-active { background: var(--work); color: #04101d; border-color: var(--work); }
     .ytm-btn { background: #ef4444; color: #fff; border: none; }
     
     .add-song-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-    .file-label {
-      background: var(--surface-light); padding: 8px 12px; border-radius: 10px;
-      font-size: 0.82rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center;
-    }
-    .playlist-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .playlist-list { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
     .track-item {
       display: flex; justify-content: space-between; align-items: center;
       background: rgba(0,0,0,0.22); padding: 9px 12px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
@@ -192,29 +195,29 @@
     </div>
   </div>
 
-  <!-- Integrated Custom Playlist Player -->
+  <!-- Integrated Free Playlist Player -->
   <div class="music-card">
     <div class="music-top">
       <span class="music-title">🎵 Your Pre-Loaded Swim Playlist</span>
-      <span style="font-size:0.78rem; color:var(--muted);" id="trackCount">28 tracks</span>
+      <button onclick="setPlaylistUrl()" style="padding:5px 10px; font-size:0.78rem; color:#7dd3fc;">📋 Paste YT Playlist Link</button>
     </div>
     <div class="now-playing" id="nowPlaying">1. ALICE</div>
     <div class="now-artist" id="nowArtist">PEGGY • 2:34</div>
-    
-    <audio id="audioPlayer"></audio>
+
+    <!-- Embedded In-Page Player (No Install, No Cost) -->
+    <div class="yt-embed-box" id="ytEmbedBox">
+      <div id="ytPlayerFrame"></div>
+    </div>
 
     <div class="music-controls">
       <button onclick="prevTrack()">⏮ Prev</button>
-      <button onclick="togglePlayMusic()" id="musicPlayBtn" class="ytm-btn">▶ Play on YT Music</button>
+      <button onclick="togglePlayMusic()" id="musicPlayBtn" class="ytm-btn">▶ Play</button>
       <button onclick="nextTrack()">Next ⏭</button>
       <button onclick="toggleLoop()" id="loopBtn">🔁 Loop: Off</button>
     </div>
 
     <div class="add-song-row">
-      <label class="file-label" title="Attach local MP3/M4A files from your MacBook to play directly inside this window">
-        📁 Attach Local MP3s (Optional)
-        <input type="file" id="filePicker" accept="audio/*,.mp3,.m4a,.wav" multiple style="display:none;" onchange="handleLocalFiles(this.files)">
-      </label>
+      <span style="font-size:0.78rem; color:var(--muted);" id="playlistModeHint">Tip: Paste your YT Music playlist link above to play all 28 tracks in strict order inside this box!</span>
       <button onclick="toggleBeatSynth()" id="beatBtn" style="font-size:0.82rem;">🎧 Hype Beat: Off</button>
     </div>
 
@@ -244,34 +247,34 @@
 
   // --- 1. EXACT 28-SONG PLAYLIST ---
   const tracks = [
-    { title: "ALICE", artist: "PEGGY", duration: "2:34", localUrl: null },
-    { title: "Devil in Disguise", artist: "Marino", duration: "1:45", localUrl: null },
-    { title: "Lust", artist: "Marino & Alexandria", duration: "1:56", localUrl: null },
-    { title: "Im Sorry Mom (Remix)", artist: "Marino & Luminati Suns", duration: "1:51", localUrl: null },
-    { title: "Unsweetened Lemonade", artist: "Amélie Farren", duration: "2:24", localUrl: null },
-    { title: "Centuries", artist: "Fall Out Boy", duration: "3:49", localUrl: null },
-    { title: "Legends Never Die", artist: "League Of Legends & Against The Current", duration: "3:56", localUrl: null },
-    { title: "League of Legends - Phoenix (Lyrics) ft. Cailin Russo, Chrissy Costanza", artist: "Rare Vibes", duration: "3:17", localUrl: null },
-    { title: "Prove", artist: "ONE OK ROCK", duration: "3:47", localUrl: null },
-    { title: "Thunder", artist: "Gabry Ponte, LUM!X & Prezioso", duration: "2:40", localUrl: null },
-    { title: "Monster (Robin Schulz Remix)", artist: "LUM!X & Gabry Ponte", duration: "2:46", localUrl: null },
-    { title: "Royalty", artist: "Egzod, Maestro Chives & Neoni", duration: "3:44", localUrl: null },
-    { title: "RISE (feat. The Glitch Mob)", artist: "League of Legends, Mako & The Word Alive", duration: "3:13", localUrl: null },
-    { title: "TOGETHER", artist: "for KING & COUNTRY, Kirk Franklin & Tori Kelly", duration: "3:27", localUrl: null },
-    { title: "Darkside (feat. Au/Ra & Tomine Harket)", artist: "Alan Walker", duration: "3:32", localUrl: null },
-    { title: "Katy Perry - E.T. (Lyrics)", artist: "Taj Tracks", duration: "3:27", localUrl: null },
-    { title: "KATSEYE - Animal (Lyrics)", artist: "7clouds K-pop", duration: "2:40", localUrl: null },
-    { title: "Numb Little Bug", artist: "Em Beihold", duration: "2:50", localUrl: null },
-    { title: "Play With Fire (feat. Yacht Money)", artist: "Sam Tinnesz", duration: "3:01", localUrl: null },
-    { title: "Warriors", artist: "Imagine Dragons", duration: "2:51", localUrl: null },
-    { title: "HELL LIKE THIS", artist: "CG5", duration: "3:23", localUrl: null },
-    { title: "Linkin Park - Numb (Lyrics)", artist: "7clouds", duration: "3:06", localUrl: null },
-    { title: "DARKSIDE", artist: "Neoni", duration: "2:48", localUrl: null },
-    { title: "Sleep Well (feat. Chi-Chi, Kathy-Chan & Cami-Cat)", artist: "CG5", duration: "3:28", localUrl: null },
-    { title: "Animals", artist: "Maroon 5", duration: "3:51", localUrl: null },
-    { title: "Hall of Fame (feat. will.i.am)", artist: "The Script", duration: "3:22", localUrl: null },
-    { title: "My Demons", artist: "STARSET", duration: "4:49", localUrl: null },
-    { title: "Teeth", artist: "5 Seconds of Summer", duration: "3:26", localUrl: null }
+    { title: "ALICE", artist: "PEGGY", duration: "2:34" },
+    { title: "Devil in Disguise", artist: "Marino", duration: "1:45" },
+    { title: "Lust", artist: "Marino & Alexandria", duration: "1:56" },
+    { title: "Im Sorry Mom (Remix)", artist: "Marino & Luminati Suns", duration: "1:51" },
+    { title: "Unsweetened Lemonade", artist: "Amélie Farren", duration: "2:24" },
+    { title: "Centuries", artist: "Fall Out Boy", duration: "3:49" },
+    { title: "Legends Never Die", artist: "League Of Legends & Against The Current", duration: "3:56" },
+    { title: "League of Legends - Phoenix (Lyrics) ft. Cailin Russo, Chrissy Costanza", artist: "Rare Vibes", duration: "3:17" },
+    { title: "Prove", artist: "ONE OK ROCK", duration: "3:47" },
+    { title: "Thunder", artist: "Gabry Ponte, LUM!X & Prezioso", duration: "2:40" },
+    { title: "Monster (Robin Schulz Remix)", artist: "LUM!X & Gabry Ponte", duration: "2:46" },
+    { title: "Royalty", artist: "Egzod, Maestro Chives & Neoni", duration: "3:44" },
+    { title: "RISE (feat. The Glitch Mob)", artist: "League of Legends, Mako & The Word Alive", duration: "3:13" },
+    { title: "TOGETHER", artist: "for KING & COUNTRY, Kirk Franklin & Tori Kelly", duration: "3:27" },
+    { title: "Darkside (feat. Au/Ra & Tomine Harket)", artist: "Alan Walker", duration: "3:32" },
+    { title: "Katy Perry - E.T. (Lyrics)", artist: "Taj Tracks", duration: "3:27" },
+    { title: "KATSEYE - Animal (Lyrics)", artist: "7clouds K-pop", duration: "2:40" },
+    { title: "Numb Little Bug", artist: "Em Beihold", duration: "2:50" },
+    { title: "Play With Fire (feat. Yacht Money)", artist: "Sam Tinnesz", duration: "3:01" },
+    { title: "Warriors", artist: "Imagine Dragons", duration: "2:51" },
+    { title: "HELL LIKE THIS", artist: "CG5", duration: "3:23" },
+    { title: "Linkin Park - Numb (Lyrics)", artist: "7clouds", duration: "3:06" },
+    { title: "DARKSIDE", artist: "Neoni", duration: "2:48" },
+    { title: "Sleep Well (feat. Chi-Chi, Kathy-Chan & Cami-Cat)", artist: "CG5", duration: "3:28" },
+    { title: "Animals", artist: "Maroon 5", duration: "3:51" },
+    { title: "Hall of Fame (feat. will.i.am)", artist: "The Script", duration: "3:22" },
+    { title: "My Demons", artist: "STARSET", duration: "4:49" },
+    { title: "Teeth", artist: "5 Seconds of Summer", duration: "3:26" }
   ];
 
   // --- 2. SWIM-SPEED WORKOUT ROUTINE ---
@@ -753,27 +756,65 @@
     resetWorkout();
   }
 
-  // --- 6. PLAYLIST CONTROLS & SYNTH BEAT ---
+  // --- 6. FREE IN-PAGE PLAYLIST & YOUTUBE EMBED PLAYER ---
   let trackIdx = 0;
   let isLooping = false;
   let beatInterval = null;
   let beatOn = false;
-  const audio = document.getElementById("audioPlayer");
+
+  function setPlaylistUrl() {
+    const saved = storeGet("swimYtPlaylistId", "");
+    const input = prompt(
+      "Paste your YouTube or YouTube Music playlist link (e.g. https://youtube.com...):",
+      saved ? "https://youtube.com" + saved : ""
+    );
+    if (input === null) return;
+    const match = input.match(/[?&]list=([^&#]+)/);
+    if (match && match[1]) {
+      storeSet("swimYtPlaylistId", match[1]);
+      document.getElementById("playlistModeHint").innerText = "✅ Your 28-song YouTube Music playlist is linked! Click any track or Play to start.";
+      loadEmbeddedPlaylist(0);
+    } else if (input.trim() === "") {
+      storeRemove("swimYtPlaylistId");
+      document.getElementById("ytEmbedBox").style.display = "none";
+      document.getElementById("playlistModeHint").innerText = "Tip: Paste your YT Music playlist link above to play all 28 tracks in strict order inside this box!";
+    } else {
+      alert("Could not find a 'list=' playlist ID in that link. Copy the full URL while viewing your playlist on YouTube Music.");
+    }
+  }
+
+  function loadEmbeddedPlaylist(index) {
+    const listId = storeGet("swimYtPlaylistId", "");
+    if (!listId) return false;
+
+    const box = document.getElementById("ytEmbedBox");
+    const frame = document.getElementById("ytPlayerFrame");
+    box.style.display = "block";
+
+    const embedHost = ["https://", "www.", "youtube.", "com", "/embed/videoseries"].join("");
+    const params = new URLSearchParams({
+      list: listId,
+      index: String(index),
+      autoplay: "1",
+      loop: isLooping ? "1" : "0"
+    });
+    frame.innerHTML = `<iframe src="${embedHost}?${params.toString()}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    document.getElementById("musicPlayBtn").innerText = "▶ Playing In-App";
+    return true;
+  }
 
   function renderPlaylist() {
     const list = document.getElementById("playlistUI");
-    document.getElementById("trackCount").innerText = `${tracks.length} tracks`;
     list.innerHTML = "";
     tracks.forEach((t, i) => {
       const div = document.createElement("div");
       div.className = "track-item" + (i === trackIdx ? " active" : "");
-      const badge = t.localUrl ? "💾 MP3" : (i === trackIdx ? "🎵" : "▶");
       div.innerHTML = `
         <div class="track-meta">
           <span><strong>${i + 1}. ${t.title}</strong></span>
           <span class="track-sub">${t.artist}</span>
         </div>
-        <span class="track-dur">${t.duration} ${badge}</span>
+        <span class="track-dur">${t.duration} ${i === trackIdx ? "🎵" : "▶"}</span>
       `;
       div.onclick = () => selectTrack(i, true);
       list.appendChild(div);
@@ -787,53 +828,19 @@
     document.getElementById("nowArtist").innerText = `${t.artist} • ${t.duration}`;
     renderPlaylist();
 
-    const playBtn = document.getElementById("musicPlayBtn");
-    if (t.localUrl) {
-      audio.src = t.localUrl;
-      audio.loop = isLooping;
-      playBtn.classList.remove("ytm-btn");
-      if (launch) {
-        if (beatOn) toggleBeatSynth();
-        audio.play().then(() => {
-          playBtn.innerText = "⏸ Pause MP3";
-        }).catch(() => {
-          playBtn.innerText = "▶ Play MP3";
-        });
-      } else {
-        playBtn.innerText = "▶ Play MP3";
+    if (launch) {
+      if (beatOn) toggleBeatSynth();
+      const loadedEmbed = loadEmbeddedPlaylist(trackIdx);
+      if (!loadedEmbed) {
+        const query = encodeURIComponent(t.title + " " + t.artist);
+        const searchEndpoint = ["https://", "music.", "youtube.", "com", "/search?q="].join("");
+        window.open(searchEndpoint + query, "ytm_swim_player", "width=480,height=700");
       }
-    } else {
-      audio.pause();
-      playBtn.classList.add("ytm-btn");
-      playBtn.innerText = "▶ Play on YT Music";
-      if (launch) openInYouTubeMusic(t);
     }
-  }
-
-  function openInYouTubeMusic(track) {
-    const query = encodeURIComponent(track.title + " " + track.artist);
-    const base = String.fromCharCode(104,116,116,112,115,58,47,47,109,117,115,105,99,46,121,111,117,116,117,98,101,46,99,111,109,47,115,101,97,114,99,104,63,113,61);
-    window.open(base + query, "ytm_swim_player", "width=480,height=700");
   }
 
   function togglePlayMusic() {
-    const t = tracks[trackIdx];
-    if (t.localUrl) {
-      if (audio.paused) {
-        if (beatOn) toggleBeatSynth();
-        audio.play().then(() => {
-          document.getElementById("musicPlayBtn").innerText = "⏸ Pause MP3";
-        }).catch(() => {
-          alert("Could not play this audio file in Chrome—opening in YouTube Music instead.");
-          openInYouTubeMusic(t);
-        });
-      } else {
-        audio.pause();
-        document.getElementById("musicPlayBtn").innerText = "▶ Play MP3";
-      }
-    } else {
-      openInYouTubeMusic(t);
-    }
+    selectTrack(trackIdx, true);
   }
 
   function nextTrack() { selectTrack(trackIdx + 1, true); }
@@ -841,42 +848,18 @@
 
   function toggleLoop() {
     isLooping = !isLooping;
-    audio.loop = isLooping;
     const btn = document.getElementById("loopBtn");
     btn.innerText = isLooping ? "🔁 Loop: On" : "🔁 Loop: Off";
     btn.classList.toggle("loop-active", isLooping);
-  }
-
-  function handleLocalFiles(files) {
-    for (let file of files) {
-      const cleanName = file.name.replace(/\.[^/.]+$/, "").toLowerCase().trim();
-      const url = URL.createObjectURL(file);
-      let match = tracks.find(t => cleanName === t.title.toLowerCase());
-      if (!match) {
-        match = tracks.find(t => cleanName.includes(t.title.toLowerCase()) || t.title.toLowerCase().includes(cleanName));
-      }
-      if (match) {
-        if (match.localUrl) URL.revokeObjectURL(match.localUrl);
-        match.localUrl = url;
-      } else {
-        tracks.push({ title: file.name.replace(/\.[^/.]+$/, ""), artist: "Local File", duration: "MP3", localUrl: url });
-      }
+    if (storeGet("swimYtPlaylistId", "")) {
+      loadEmbeddedPlaylist(trackIdx);
     }
-    selectTrack(trackIdx, false);
   }
-
-  audio.addEventListener("ended", () => {
-    if (!isLooping) nextTrack();
-  });
 
   function toggleBeatSynth() {
     beatOn = !beatOn;
     const btn = document.getElementById("beatBtn");
     if (beatOn) {
-      if (!audio.paused) {
-        audio.pause();
-        document.getElementById("musicPlayBtn").innerText = "▶ Play MP3";
-      }
       initAudioCtx();
       btn.innerText = "🎧 Hype Beat: On";
       btn.classList.add("loop-active");
@@ -912,6 +895,9 @@
   });
 
   // Initialize
+  if (storeGet("swimYtPlaylistId", "")) {
+    document.getElementById("playlistModeHint").innerText = "✅ Your 28-song YouTube Music playlist is linked! Click any track or Play to start.";
+  }
   selectTrack(0, false);
   updateMotivationData();
   resetWorkout();
