@@ -96,12 +96,6 @@
     .music-title { font-size: 0.85rem; font-weight: 700; color: var(--work); text-transform: uppercase; letter-spacing: 0.6px; }
     .now-playing { font-size: 0.98rem; font-weight: 800; margin-bottom: 4px; color: #fff; }
     .now-artist { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
-    
-    .yt-embed-box {
-      display: none; margin-bottom: 12px; border-radius: 12px; overflow: hidden;
-      border: 1px solid var(--surface-light); background: #000;
-    }
-    .yt-embed-box iframe { width: 100%; height: 200px; border: none; display: block; }
 
     .music-controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .music-controls button { flex: 1; padding: 9px 8px; font-size: 0.84rem; min-width: 85px; }
@@ -109,7 +103,7 @@
     .ytm-btn { background: #ef4444; color: #fff; border: none; }
     
     .add-song-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-    .playlist-list { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .playlist-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
     .track-item {
       display: flex; justify-content: space-between; align-items: center;
       background: rgba(0,0,0,0.22); padding: 9px 12px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
@@ -166,7 +160,7 @@
     <div class="move-name" id="moveName">Ready to Train</div>
     <div class="move-gear" id="moveGear">Equipment: Pair of 5 lb Dumbbells + Mat</div>
     <div class="move-detail" id="moveDetail">
-      Pick <strong>30-Min</strong> or <strong>1-Hour</strong> above, start your playlist below, and press <strong>Start Workout</strong> (or hit Spacebar). You have <strong>3 pauses</strong> per session.
+      Pick <strong>30-Min</strong> or <strong>1-Hour</strong> above, launch your playlist below, and press <strong>Start Workout</strong> (or hit Spacebar). You have <strong>3 pauses</strong> per session.
     </div>
     <div class="clock" id="clock">00:00</div>
     <div class="step-info" id="stepInfo">Interval 0 of 0</div>
@@ -195,29 +189,24 @@
     </div>
   </div>
 
-  <!-- Integrated Free Playlist Player -->
+  <!-- Direct Private Playlist Player (Zero Channel Needed) -->
   <div class="music-card">
     <div class="music-top">
       <span class="music-title">🎵 Your Pre-Loaded Swim Playlist</span>
-      <button onclick="setPlaylistUrl()" style="padding:5px 10px; font-size:0.78rem; color:#7dd3fc;">📋 Paste YT Playlist Link</button>
+      <button onclick="setPlaylistUrl()" style="padding:5px 10px; font-size:0.78rem; color:#7dd3fc;">📋 Save Private Playlist Link</button>
     </div>
     <div class="now-playing" id="nowPlaying">1. ALICE</div>
     <div class="now-artist" id="nowArtist">PEGGY • 2:34</div>
 
-    <!-- Embedded In-Page Player (No Install, No Cost) -->
-    <div class="yt-embed-box" id="ytEmbedBox">
-      <div id="ytPlayerFrame"></div>
-    </div>
-
     <div class="music-controls">
       <button onclick="prevTrack()">⏮ Prev</button>
-      <button onclick="togglePlayMusic()" id="musicPlayBtn" class="ytm-btn">▶ Play</button>
+      <button onclick="launchPlaylist()" id="playlistLaunchBtn" class="ytm-btn">▶ Play Full Private Playlist</button>
       <button onclick="nextTrack()">Next ⏭</button>
-      <button onclick="toggleLoop()" id="loopBtn">🔁 Loop: Off</button>
+      <button onclick="playSingleTrack()" title="Open just this selected song on YT Music">🎵 Play This Song</button>
     </div>
 
     <div class="add-song-row">
-      <span style="font-size:0.78rem; color:var(--muted);" id="playlistModeHint">Tip: Paste your YT Music playlist link above to play all 28 tracks in strict order inside this box!</span>
+      <span style="font-size:0.78rem; color:var(--muted);" id="playlistModeHint">No YouTube channel needed! Keep your playlist Private—paste its link once above, then click <strong>▶ Play Full Private Playlist</strong>.</span>
       <button onclick="toggleBeatSynth()" id="beatBtn" style="font-size:0.82rem;">🎧 Hype Beat: Off</button>
     </div>
 
@@ -756,51 +745,48 @@
     resetWorkout();
   }
 
-  // --- 6. FREE IN-PAGE PLAYLIST & YOUTUBE EMBED PLAYER ---
+  // --- 6. DIRECT PRIVATE YOUTUBE MUSIC LAUNCHER (NO CHANNEL NEEDED) ---
   let trackIdx = 0;
-  let isLooping = false;
   let beatInterval = null;
   let beatOn = false;
 
   function setPlaylistUrl() {
-    const saved = storeGet("swimYtPlaylistId", "");
+    const saved = storeGet("swimYtPlaylistUrl", "");
     const input = prompt(
-      "Paste your YouTube or YouTube Music playlist link (e.g. https://youtube.com...):",
-      saved ? "https://youtube.com" + saved : ""
+      "Paste your Private YouTube Music playlist link (no channel needed):",
+      saved
     );
     if (input === null) return;
-    const match = input.match(/[?&]list=([^&#]+)/);
-    if (match && match[1]) {
-      storeSet("swimYtPlaylistId", match[1]);
-      document.getElementById("playlistModeHint").innerText = "✅ Your 28-song YouTube Music playlist is linked! Click any track or Play to start.";
-      loadEmbeddedPlaylist(0);
-    } else if (input.trim() === "") {
-      storeRemove("swimYtPlaylistId");
-      document.getElementById("ytEmbedBox").style.display = "none";
-      document.getElementById("playlistModeHint").innerText = "Tip: Paste your YT Music playlist link above to play all 28 tracks in strict order inside this box!";
+    const clean = input.trim();
+    if (clean.includes("list=")) {
+      storeSet("swimYtPlaylistUrl", clean);
+      updatePlaylistBanner();
+      launchPlaylist();
+    } else if (clean === "") {
+      storeRemove("swimYtPlaylistUrl");
+      updatePlaylistBanner();
     } else {
-      alert("Could not find a 'list=' playlist ID in that link. Copy the full URL while viewing your playlist on YouTube Music.");
+      alert("Please paste the full URL from Chrome's address bar while viewing your playlist on YouTube Music.");
     }
   }
 
-  function loadEmbeddedPlaylist(index) {
-    const listId = storeGet("swimYtPlaylistId", "");
-    if (!listId) return false;
+  function updatePlaylistBanner() {
+    const saved = storeGet("swimYtPlaylistUrl", "");
+    const hint = document.getElementById("playlistModeHint");
+    if (saved) {
+      hint.innerHTML = "✅ Private playlist saved! Click <strong>▶ Play Full Private Playlist</strong> to play all 28 tracks in order on YouTube Music.";
+    } else {
+      hint.innerHTML = "No YouTube channel needed! Keep your playlist Private—paste its link once above, then click <strong>▶ Play Full Private Playlist</strong>.";
+    }
+  }
 
-    const box = document.getElementById("ytEmbedBox");
-    const frame = document.getElementById("ytPlayerFrame");
-    box.style.display = "block";
-
-    const embedHost = ["https://", "www.", "youtube.", "com", "/embed/videoseries"].join("");
-    const params = new URLSearchParams({
-      list: listId,
-      index: String(index),
-      autoplay: "1",
-      loop: isLooping ? "1" : "0"
-    });
-    frame.innerHTML = `<iframe src="${embedHost}?${params.toString()}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-    document.getElementById("musicPlayBtn").innerText = "▶ Playing In-App";
-    return true;
+  function launchPlaylist() {
+    const saved = storeGet("swimYtPlaylistUrl", "");
+    if (!saved) {
+      setPlaylistUrl();
+      return;
+    }
+    window.open(saved, "ytm_swim_player", "width=500,height=720");
   }
 
   function renderPlaylist() {
@@ -828,33 +814,18 @@
     document.getElementById("nowArtist").innerText = `${t.artist} • ${t.duration}`;
     renderPlaylist();
 
-    if (launch) {
-      if (beatOn) toggleBeatSynth();
-      const loadedEmbed = loadEmbeddedPlaylist(trackIdx);
-      if (!loadedEmbed) {
-        const query = encodeURIComponent(t.title + " " + t.artist);
-        const searchEndpoint = ["https://", "music.", "youtube.", "com", "/search?q="].join("");
-        window.open(searchEndpoint + query, "ytm_swim_player", "width=480,height=700");
-      }
-    }
+    if (launch) playSingleTrack();
   }
 
-  function togglePlayMusic() {
-    selectTrack(trackIdx, true);
+  function playSingleTrack() {
+    const t = tracks[trackIdx];
+    const query = encodeURIComponent(t.title + " " + t.artist);
+    const searchEndpoint = ["https://", "music.", "youtube.", "com", "/search?q="].join("");
+    window.open(searchEndpoint + query, "ytm_swim_player", "width=500,height=720");
   }
 
-  function nextTrack() { selectTrack(trackIdx + 1, true); }
-  function prevTrack() { selectTrack(trackIdx - 1, true); }
-
-  function toggleLoop() {
-    isLooping = !isLooping;
-    const btn = document.getElementById("loopBtn");
-    btn.innerText = isLooping ? "🔁 Loop: On" : "🔁 Loop: Off";
-    btn.classList.toggle("loop-active", isLooping);
-    if (storeGet("swimYtPlaylistId", "")) {
-      loadEmbeddedPlaylist(trackIdx);
-    }
-  }
+  function nextTrack() { selectTrack(trackIdx + 1, false); }
+  function prevTrack() { selectTrack(trackIdx - 1, false); }
 
   function toggleBeatSynth() {
     beatOn = !beatOn;
@@ -895,9 +866,7 @@
   });
 
   // Initialize
-  if (storeGet("swimYtPlaylistId", "")) {
-    document.getElementById("playlistModeHint").innerText = "✅ Your 28-song YouTube Music playlist is linked! Click any track or Play to start.";
-  }
+  updatePlaylistBanner();
   selectTrack(0, false);
   updateMotivationData();
   resetWorkout();
